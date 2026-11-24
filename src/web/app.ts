@@ -133,12 +133,16 @@ const events = new EventSource('/api/events');
 events.addEventListener('state', event => { try { update(JSON.parse((event as MessageEvent<string>).data) as PublicSnapshot); } catch (e) { console.error(e); notice('Yayın verisi okunamadı.', true); } });
 events.onerror = () => { set('connection', 'Bağlantı yeniden kuruluyor'); $('connection').classList.add('offline'); };
 const stale = setInterval(() => { if (Date.now() - lastReceived > 6000) { $('pause-veil').hidden = false; set('pause-title', 'Bağlantı bekleniyor'); set('pause-copy', 'Lütfen bağlantı gelene kadar hediye göndermeyin.'); } else if (last && !last.game.paused) { set('pause-title', 'Yayın duraklatıldı'); } }, 1000);
-$('sound').onclick = async () => { try { if (audio.enabled) audio.disable(); else await audio.enable(); set('sound', audio.enabled ? '♫ Ses açık' : '♫ Ses kapalı'); $('sound').setAttribute('aria-pressed', String(audio.enabled)); } catch { notice('Ses başlatılamadı.', true); } };
+const enableSound = async () => {
+  await audio.enable();
+  if (speech?.audio) audio.playVoice(`/api/voice/${speech.audio}`);
+};
+$('sound').onclick = async () => { try { if (audio.enabled) audio.disable(); else await enableSound(); set('sound', audio.enabled ? '♫ Ses açık' : '♫ Ses kapalı'); $('sound').setAttribute('aria-pressed', String(audio.enabled)); } catch { notice('Ses başlatılamadı.', true); } };
 $('copy-link').onclick = () => { void navigator.clipboard.writeText(`${location.origin}/overlay?audio=1`).then(() => notice('OBS tarayıcı kaynağı bağlantısı kopyalandı.')).catch(() => notice('Yayın adresi: ' + location.origin + '/overlay?audio=1')); };
 if (params.get('audio') === '1') {
   void audio.enable().catch(() => undefined);
   // Browsers keep audio muted until the page is clicked once; OBS and LIVE Studio usually allow it straight away.
-  for (const type of ['pointerdown', 'keydown'] as const) addEventListener(type, () => void audio.enable().catch(() => undefined), { once: true });
+  for (const type of ['pointerdown', 'keydown'] as const) addEventListener(type, () => void enableSound().catch(() => undefined), { once: true });
 }
 // ?safe=1 draws TikTok's own UI zones over the stage, to check the layout against them.
 $('safe-zones').hidden = params.get('safe') !== '1';

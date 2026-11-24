@@ -1,7 +1,7 @@
-/** Synthesized ASMR cues, voice playback and a background music loop (the operator's file, ducked under the voice). */
+﻿/** Synthesized ASMR cues, voice playback and a background music loop (the operator's file, ducked under the voice). */
 const MUSIC_URL = '/assets/music/muzik.mp3';
 const MUSIC_LEVEL = 0.29, MUSIC_DUCKED = 0.09;
-/** Dance tracks, each cut to start at its hook: disco (2:14 of the song) for the mirror ball, the conga (0:15), Osman Tuş (a 6 s loop). */
+/** Dance tracks, each cut to start at its hook: disco (2:14 of the song) for the mirror ball, the conga (0:15), Osman TuÅŸ (a 6 s loop). */
 const TRACKS: Record<string, { url: string; loop: boolean }> = {
   disco: { url: '/assets/music/disco.mp3', loop: false }, kongo: { url: '/assets/music/kongo.mp3', loop: true }, osman: { url: '/assets/music/osman.mp3', loop: true }
 };
@@ -104,13 +104,49 @@ export class AudioEngine {
   }
   /** Plays a cached TTS file through the analyser so the mouth can follow it. */
   playVoice(url: string, tape = false): boolean {
-    if (!this.enabled || !this.context || !this.analyser) return false;
+    if (!this.enabled || !this.context || !this.analyser) {
+      console.warn('[VOICE] Playback skipped:', {
+        enabled: this.enabled,
+        context: this.context?.state,
+        analyser: !!this.analyser,
+        url
+      });
+      return false;
+    }
+
     this.voiceEl?.pause();
-    const a = new Audio(url); a.crossOrigin = 'anonymous';
-    const node = this.context.createMediaElementSource(a); node.connect(this.analyser);
-    a.onended = () => node.disconnect();
-    if (tape) { a.preservesPitch = false; a.playbackRate = AudioEngine.TAPE; }
-    this.voiceEl = a; void a.play().catch(() => undefined);
+
+    const a = new Audio(url);
+    a.crossOrigin = 'anonymous';
+    a.preload = 'auto';
+
+    a.onerror = () => console.error('[VOICE] Audio load error:', {
+      url,
+      code: a.error?.code,
+      message: a.error?.message
+    });
+
+    a.onloadedmetadata = () => console.info('[VOICE] Metadata loaded:', a.duration);
+
+    const node = this.context.createMediaElementSource(a);
+    node.connect(this.analyser);
+
+    a.onended = () => {
+      console.info('[VOICE] Playback ended:', url);
+      node.disconnect();
+    };
+
+    if (tape) {
+      a.preservesPitch = false;
+      a.playbackRate = AudioEngine.TAPE;
+    }
+
+    this.voiceEl = a;
+
+    void a.play()
+      .then(() => console.info('[VOICE] Playback started:', url))
+      .catch(error => console.error('[VOICE] play() failed:', error, url));
+
     return true;
   }
   /** Rage lines play like a tape slowed by hand: 55 % speed, the pitch dropping with it. */
@@ -124,3 +160,4 @@ export class AudioEngine {
     return Math.min(1, Math.sqrt(sum / this.buf.length) * 5);
   }
 }
+

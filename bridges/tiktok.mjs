@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto';
+﻿import { createHmac } from 'node:crypto';
 import { resolve } from 'node:path';
 import { normalize } from './normalize.mjs';
 import { Outbox } from './outbox.mjs';
@@ -125,7 +125,7 @@ async function connectTikFinity() {
   const address = new URL(env.TIKFINITY_WS ?? 'ws://127.0.0.1:21213/');
   if (!['ws:','wss:'].includes(address.protocol)) throw new Error('Invalid TIKFINITY_WS');
   context.roomId=env.TIKTOK_ROOM_ID ?? '';
-  if (!context.roomId) throw new Error('Set the actual TIKTOK_ROOM_ID for TikFinity; change it for each new LIVE.');
+  // Room ID is resolved when actual LIVE events arrive.
   while (!stopped) {
     await new Promise(resolveClose=>{
       const socket=new WebSocket(address); let settled=false;
@@ -147,3 +147,4 @@ async function connectTikFinity() {
 }
 try { await (provider==='tiktok'?connectTikTok():connectTikFinity()); }
 catch { await stop('bridge_startup_failed_check_configuration',2); }
+

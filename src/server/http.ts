@@ -5,7 +5,7 @@ import { INGREDIENTS } from '../shared/types.js';
 import type { IngredientId } from '../shared/types.js';
 import { VOICE_MIME } from './voice.js';
 import { number, object, parseEvent, text, ValidationError } from '../shared/validation.js';
-import { constantEqual, Limiter, pseudonym, verifySignature } from './security.js';
+import { Limiter, pseudonym, verifySignature } from './security.js';
 import { GameService } from './service.js';
 import type { Config } from './config.js';
 
@@ -90,20 +90,9 @@ export function createApp(service: GameService, cfg: Config) {
         throw new HttpError(403, 'Origin not allowed');
       }
 
-      // YÃ¶netim API'si kimlik doÄŸrulamasÄ±.
-      if (path.startsWith('/api/admin/')) {
-        if (!limiter.allow(`admin:${ip}`, 240)) {
-          throw new HttpError(429, 'Slow down');
-        }
-
-        if (
-          !constantEqual(
-            String(req.headers.authorization ?? ''),
-            `Bearer ${cfg.adminToken}`
-          )
-        ) {
-          throw new HttpError(401, 'Authentication required');
-        }
+      // YÃ¶netim API'si ÅŸifresizdir; temel istek hÄ±z sÄ±nÄ±rÄ± korunur.
+      if (path.startsWith('/api/admin/') && !limiter.allow(`admin:${ip}`, 240)) {
+        throw new HttpError(429, 'Slow down');
       }
 
       // SaÄŸlÄ±k kontrolÃ¼.

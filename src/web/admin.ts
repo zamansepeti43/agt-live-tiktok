@@ -1,9 +1,9 @@
 import type { AdminSnapshot, Settings, GiftRule, IngredientId } from '../shared/types.js';
 import { INGREDIENTS } from '../shared/types.js';
 import { $, el, notice, set, ingName } from './dom.js';
-let token = ''; let snapshot: AdminSnapshot | null = null; let poll: ReturnType<typeof setInterval> | null = null; let editing = false; let refreshing = false;
+let snapshot: AdminSnapshot | null = null; let poll: ReturnType<typeof setInterval> | null = null; let editing = false; let refreshing = false;
 async function api(path: string, body?: unknown): Promise<unknown> {
-  const res = await fetch(`/api/admin/${path}`, { method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(8000) });
+  const res = await fetch(`/api/admin/${path}`, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(8000) });
   const data = await res.json() as { error?: string }; if (!res.ok) throw Error(data.error ?? 'İşlem başarısız'); return data;
 }
 const NUMS = ['speed', 'recipeEverySec', 'recipeSeconds', 'chatterSec', 'goalCoins'] as const;
@@ -46,9 +46,7 @@ function fillSettings(s: Settings): void {
 }
 export function mountAdmin(): void {
   $('operator').innerHTML = `<div class="panel-head"><span class="eyebrow">KONTROL ODASI</span><span class="tiny-dot"></span></div>
-    <div id="login"><h2>Slime senin<br>kontrolünde.</h2><p class="muted">Yönetim anahtarınla giriş yap. Anahtar yalnızca bu sekmenin belleğinde tutulur.</p>
-    <form id="login-form"><label for="admin-token">Yönetim anahtarı</label><input id="admin-token" type="password" autocomplete="off" required placeholder=".env → ADMIN_TOKEN"><button class="button primary" type="submit">Kontrol odasını aç <span>↗</span></button></form></div>
-    <div id="controls" hidden><div class="status-line"><strong id="operator-state">—</strong><button id="logout" class="text-button">Çıkış</button></div><p id="provider-detail" class="muted small"></p><p id="voice-detail" class="muted small"></p>
+    <div id="controls"><div class="status-line"><strong id="operator-state">—</strong></div><p id="provider-detail" class="muted small"></p><p id="voice-detail" class="muted small"></p>
     <div class="button-grid"><button class="button primary" data-control="resume">▶ Başlat</button><button class="button" data-control="pause">Ⅱ Duraklat</button><button class="button" data-control="clear_queue">↻ Sırayı temizle</button><button class="button danger" data-control="panic">■ Acil durdur</button></div>
     <div class="metrics"><div><strong id="metric-events">0</strong><span>Olay · 7 gün</span></div><div><strong id="metric-coins">0</strong><span>Gözlenen jeton*</span></div><div><strong id="metric-players">0</strong><span>Oyuncu · 30 gün</span></div><div><strong id="metric-uptime">0</strong><span>Çalışma süresi</span></div></div><p class="small muted">* Nakit gelir değildir. Demo modunda tümü simülasyondur.</p>
     <details class="growth-metrics"><summary>Katılım ve hediye dönüşümü</summary><p id="growth-dates" class="small muted"></p>
@@ -60,8 +58,7 @@ export function mountAdmin(): void {
     <div class="rule-heading slime-rule"><span>Hediye ID</span><span>Jeton ≥</span><span>Malzeme</span><span>Adet</span><span>Ekranda</span></div><div id="rules"></div><button id="add-rule" class="text-button" type="button">+ Hediye kuralı ekle</button><p class="small muted">Önce hediye ID eşleşir, yoksa birim jeton eşiği. "Koruma" malzemeleri anında aktif olur, sıraya girmez.</p><button class="button primary" type="submit">Ayarları kaydet</button></form></details>
     <details><summary>Moderasyon</summary><form id="block-form"><label>Platform kullanıcı ID<input id="block-id" required placeholder="Sayısal ID; kullanıcı adı değil"></label><div class="button-grid"><button class="button" type="submit">Engelle</button><button id="unblock" class="button" type="button">Engeli kaldır</button></div></form><p id="blocked-count" class="small muted"></p><p class="small muted">Sohbet okuma açıksa yalnızca filtreden geçen kısa yorumlar seslendirilir. Kullanıcı ID'leri tek yönlü özetlenir.</p></details>
     <details><summary>Olay günlüğü</summary><div id="audit"></div></details></div>`;
-  $('login-form').addEventListener('submit', async e => { e.preventDefault(); token = ($('admin-token') as HTMLInputElement).value.trim(); try { snapshot = await api('state') as AdminSnapshot; ($('admin-token') as HTMLInputElement).value = ''; $('login').hidden = true; $('controls').hidden = false; await refresh(); poll = setInterval(() => void refresh(), 3000); } catch { token = ''; notice('Anahtar doğrulanamadı.', true); } });
-  $('logout').onclick = () => { token = ''; if (poll) clearInterval(poll); $('login').hidden = false; $('controls').hidden = true; };
+  void refresh(); poll = setInterval(() => void refresh(), 3000);
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-control]')) button.onclick = async () => {
     const command = button.dataset.control!; if (command === 'clear_queue' && !confirm('Bekleyen tüm malzemeler silinsin mi?')) return;
     try { await api('control', { command }); await refresh(); notice(command === 'panic' ? 'Yayın için hazır durumu kapatıldı.' : 'Komut uygulandı.'); } catch (e) { notice(e instanceof Error ? e.message : 'İşlem başarısız', true); }
@@ -79,5 +76,5 @@ export function mountAdmin(): void {
   });
   const block = async (blocked: boolean) => { try { await api('block', { userId: ($('block-id') as HTMLInputElement).value, blocked }); await refresh(); notice('Moderasyon güncellendi.'); } catch (e) { notice(String(e), true); } };
   $('block-form').addEventListener('submit', e => { e.preventDefault(); void block(true); }); $('unblock').onclick = () => void block(false);
-  addEventListener('beforeunload', () => { if (poll) clearInterval(poll); token = ''; });
+  addEventListener('beforeunload', () => { if (poll) clearInterval(poll); });
 }

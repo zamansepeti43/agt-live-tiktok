@@ -17,6 +17,7 @@ const app = $('app');
 const stageHtml = `<div class="stage slime-stage" id="stage"><canvas id="garden" aria-label="Cıvık Dayı canlı slime yayını"></canvas>
 <div class="hud">
   <section class="hud-card" id="hud-card"><div class="hud-row"><b id="hud-stage"></b><span id="hud-level"></span></div><div class="hud-bar"><i id="hud-progress"></i></div><div class="hud-row hud-small"><span id="hud-water"></span><span class="anger" id="hud-anger"><i id="hud-anger-bar"></i></span></div><div class="teams" id="teams"><i id="team-bar"></i><span id="team-text"></span></div></section>
+  <section class="gift-guide" aria-label="Hediye rehberi"><header><span>🎁</span><b>HEDİYE REHBERİ</b><small>HEDİYE AT · SLIME’I DEĞİŞTİR</small></header><div id="gift-guide-list" class="gift-guide-list"><div class="gift-guide-empty">Hediyeler yükleniyor…</div></div></section>
   <div class="gold-badge" id="gold" hidden>ALTIN SLIME · 2× BÜYÜME <b id="gold-time"></b></div>
   <section class="vote-card goal-card" id="goal" hidden><b id="goal-title"></b><span id="goal-time"></span><div class="goal-bar"><i id="goal-bar"></i></div><p id="goal-copy"></p></section>
   <section class="vote-card" id="vote" hidden><b>DANS OYLAMASI</b><span id="vote-time"></span><ol id="vote-list"></ol><p>Chat'e rakamı yaz!</p></section>
@@ -40,10 +41,30 @@ stage.expression = () => (lips.active ? speechMood : null);
 (window as unknown as { __slime: unknown }).__slime = { fps: () => stage.fps, stage, LAMBERT: MeshLambertMaterial, makeProp, audio };
 mountAdmin();
 
-let last: PublicSnapshot | null = null, lastReceived = 0, leadersKey = '', upKey = '';
+let last: PublicSnapshot | null = null, lastReceived = 0, leadersKey = '', upKey = '', giftGuideKey = '';
+const giftEmoji: Record<string, string> = { su:'💧', su_koruma:'🛡️', tiras_kopugu:'🫧', sim:'✨', pudra:'🌫️', boraks:'🧪', tutkal:'🧴', sampuan:'🧼', boya:'🎨', ketcap:'🍅', ketcap_koruma:'❤️', sirke:'🧴', yumurta:'🥚', yumurta_koruma:'🐶', kova:'🪣', boncuk:'🔮' };
+const giftEffect: Record<string, string> = { su:'Su ekler', su_koruma:'Suyu korur', tiras_kopugu:'Slime’ı köpürtür', sim:'Parıltı ekler', pudra:'Yumuşatır', boraks:'Kıvamı toparlar', tutkal:'Tutkal ekler', sampuan:'Şampuan ekler', boya:'Rengini değiştirir', ketcap:'Sürpriz karışım', ketcap_koruma:'Koruma sağlar', sirke:'Sürpriz karışım', yumurta:'Yumurta ekler', yumurta_koruma:'Koruma sağlar', kova:'Büyük slime artışı', boncuk:'Boncuk ekler' };
+function renderGiftGuide(s: PublicSnapshot): void {
+  const rules = s.settings.giftRules.filter(r => r.giftId && r.label && r.ingredient);
+  const key = JSON.stringify(rules);
+  if (key === giftGuideKey) return;
+  giftGuideKey = key;
+  const list = $('gift-guide-list');
+  list.replaceChildren(...rules.map(rule => {
+    const row = el('div', 'gift-guide-row');
+    row.append(el('span', 'gift-guide-emoji', giftEmoji[rule.ingredient] ?? '🎁'));
+    const copy = el('span', 'gift-guide-copy');
+    copy.append(el('b', '', rule.label), el('small', '', giftEffect[rule.ingredient] ?? ingName(rule.ingredient)));
+    row.append(copy, el('strong', 'gift-guide-count', `×${rule.units}`));
+    row.dataset.ingredient = rule.ingredient;
+    return row;
+  }));
+  if (!rules.length) list.append(el('div', 'gift-guide-empty', 'Hediye kuralları kontrol panelinden eklenebilir.'));
+}
 function update(s: PublicSnapshot): void {
   last = s; lastReceived = Date.now();
   stage.update(s);
+  renderGiftGuide(s);
   const g = s.game, d = s.derived;
   set('connection', s.mode === 'demo' ? 'Demo bağlantısı' : s.source.connected ? 'Canlı bağlantı' : 'Kaynak bekleniyor'); $('connection').classList.toggle('offline', !s.source.connected);
   set('total-mass', kg(g.mass)); set('recipes', String(g.recipesDone));

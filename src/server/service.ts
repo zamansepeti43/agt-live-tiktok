@@ -223,8 +223,10 @@ export class GameService {
     const repeat = rule.minCoins <= 5 && step % 3 === 0 ? 1 + (step % 4) : 1;
     this.ingest({ ...base, kind: 'gift', gift: { id: rule.giftId || `demo-${rule.ingredient}`, name: CATALOG[rule.ingredient].name, coins: rule.minCoins, repeat, streakId: base.id } }, now);
   }
-  private ruleFor(giftId: string, coins: number) {
+  private ruleFor(giftId: string, coins: number, giftName = '') {
+    const norm = (v: string) => v.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
     return this.settings.giftRules.find(r => r.giftId === giftId) ??
+      this.settings.giftRules.find(r => r.giftId && norm(r.label) === norm(giftName)) ??
       this.settings.giftRules.filter(r => !r.giftId && r.minCoins <= coins).sort((a, b) => b.minCoins - a.minCoins)[0];
   }
   ingest(event: LiveEvent, now = Date.now()): { status: string; delta: number; coins: number } {
@@ -246,7 +248,7 @@ export class GameService {
         const g = event.gift;
         delta = this.store.giftDelta(JSON.stringify([event.source, event.roomId, user, g.id, g.streakId ?? event.id]), g.repeat, now);
         coins = g.coins * delta;
-        const rule = this.ruleFor(g.id, g.coins);
+        const rule = this.ruleFor(g.id, g.coins, g.name);
         if (rule && delta > 0) {
           const units = Math.min(10000, rule.units * delta), def = CATALOG[rule.ingredient];
           points = (def.kind === 'protect' ? 100 : def.grams) * units;

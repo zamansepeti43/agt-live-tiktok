@@ -20,7 +20,7 @@
     "stream": "node --env-file=.env scripts/stream-worker.mjs",
     "test:bridges": "node --test tests/bridge.test.mjs",
     "soak": "npm run build && node --expose-gc scripts/soak.mjs",
-    "live": "node --env-file=.env --env-file=.env.live dist/src/server/main.js",
+    "live": "node --env-file=.env.live --env-file=.env dist/src/server/main.js",
     "bridge:live": "node --env-file=.env --env-file=.env.live bridges/tiktok.mjs"
   },
   "devDependencies": {

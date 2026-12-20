@@ -132,13 +132,22 @@ async function connectTikFinity() {
       const finish=()=>{if(settled)return;settled=true;active=false;void heartbeat();resolveClose();};
       disconnect=async()=>{socket.close();finish();};
       socket.addEventListener('open',()=>{active=true;failures=0;log('desktop_connected');void heartbeat();});
-      socket.addEventListener('message',msg=>{
+            socket.addEventListener('message',msg=>{
         if (typeof msg.data!=='string' || msg.data.length>65536) return;
         try {
-          const packet=JSON.parse(msg.data),kind={gift:'gift',chat:'comment',like:'like',follow:'follow',member:'join'}[packet.event];
-          if(packet.event==='streamEnd'){void stop('stream_ended_operator_required');return;}
-          if(kind)receive(kind,packet.data);
-        } catch {dropped++;}
+          const packet=JSON.parse(msg.data);
+          const eventName=String(packet.event ?? packet.type ?? packet.eventType ?? '').toLowerCase();
+          const kindMap={gift:'gift',chat:'comment',comment:'comment',like:'like',follow:'follow',member:'join',roomuser:'join',share:'share'};
+          const kind=kindMap[eventName];
+          if(eventName==='streamend'){void stop('stream_ended_operator_required');return;}
+          if(kind){
+            const data=packet.data ?? packet.payload ?? packet;
+            console.log('[TIKFINITY EVENT]',eventName);
+            receive(kind,data);
+          } else {
+            console.log('[TIKFINITY UNKNOWN RAW]',JSON.stringify(packet).slice(0,3000));
+          }
+        } catch { dropped++; }
       });
       socket.addEventListener('close',finish);socket.addEventListener('error',()=>{socket.close();finish();});
     });
@@ -147,4 +156,6 @@ async function connectTikFinity() {
 }
 try { await (provider==='tiktok'?connectTikTok():connectTikFinity()); }
 catch { await stop('bridge_startup_failed_check_configuration',2); }
+
+
 

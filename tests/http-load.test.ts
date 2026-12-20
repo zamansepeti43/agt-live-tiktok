@@ -11,8 +11,8 @@ import { derive } from '../src/shared/engine.js';
 import { stateViolations } from './harness.js';
 
 test('3,000 concurrent signed gifts with SSE screens attached: no errors, no double counting', async () => {
-  const secret = 'k'.repeat(64), token = 't'.repeat(64), service = new GameService(new Store(':memory:'), 'live', secret);
-  const app = createApp(service, { host: '127.0.0.1', port: 0, origin: 'http://localhost:3000', adminToken: token, secret, dataDir: '.', mode: 'live', publicDir: resolve('dist/public'), ttsVoice: '' });
+  const secret = 'k'.repeat(64), service = new GameService(new Store(':memory:'), 'live', secret);
+  const app = createApp(service, { host: '127.0.0.1', port: 0, origin: 'http://localhost:3000', secret, dataDir: '.', mode: 'live', publicDir: resolve('dist/public'), ttsVoice: '' });
   await new Promise<void>(r => app.server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
   const post = (path: string, value: unknown, opts: { ts?: string; sig?: string; raw?: string } = {}) => {
@@ -22,7 +22,7 @@ test('3,000 concurrent signed gifts with SSE screens attached: no errors, no dou
   const controllers: AbortController[] = [];
   try {
     assert.equal((await post('/api/source', { provider: 'load', connected: true })).status, 200);
-    assert.equal((await fetch(base + '/api/admin/control', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: '{"command":"resume"}' })).status, 200);
+    assert.equal((await fetch(base + '/api/admin/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"command":"resume"}' })).status, 200);
     // Eight overlay screens listening the whole time.
     let frames = 0;
     for (let i = 0; i < 8; i++) {

@@ -225,9 +225,10 @@ export class GameService {
   }
   private ruleFor(giftId: string, coins: number, giftName = '') {
     const norm = (v: string) => v.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    const fallbackId = (value: string) => !value.trim() || norm(value) === 'tum hediyeler';
     return this.settings.giftRules.find(r => r.giftId === giftId) ??
-      this.settings.giftRules.find(r => r.giftId && norm(r.label) === norm(giftName)) ??
-      this.settings.giftRules.filter(r => !r.giftId && r.minCoins <= coins).sort((a, b) => b.minCoins - a.minCoins)[0];
+      this.settings.giftRules.find(r => !fallbackId(r.giftId) && norm(r.label) === norm(giftName)) ??
+      this.settings.giftRules.filter(r => fallbackId(r.giftId) && r.minCoins <= coins).sort((a, b) => b.minCoins - a.minCoins)[0];
   }
   ingest(event: LiveEvent, now = Date.now()): { status: string; delta: number; coins: number } {
     this.clock = now;

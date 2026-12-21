@@ -41,7 +41,7 @@ Each clip is a text prompt; the result is an FBX on a SMPL-H skeleton (fingers i
 node --env-file=.env art/scripts/motion.mjs knead 6 "A person holds a soft ball in front of the chest with both hands and squeezes and kneads it, fingers opening and closing, elbows bent."
 ```
 
-Clips land in `art/motion/`. The runtime expects these names (missing ones simply do not play): `idle talk cheer wave stomp yell beg shock laugh stop point stretch knead knead2 knead3 pour_bottle water foam sprinkle egg bucket dance_twist dance_cabbage dance_chicken dance_runningman dance_kongo dance_osman`.
+Clips land in `art/motion/`. The runtime expects these names (missing ones simply do not play): `idle talk cheer wave stomp yell beg shock laugh stop point stretch knead knead2 knead3 pour_bottle water foam sprinkle egg bucket dance_twist dance_cabbage dance_chicken dance_runningman dance_kongo`.
 
 Prompt tips: say "standing in place" (the runtime removes travel, but steps forward still look odd behind a table); describe the body, not objects ("holds a bottle" works, "kneads slime" does not).
 

@@ -133,7 +133,7 @@ export class GameService {
     const type = kinds[Math.floor(Math.random() * kinds.length)]!;
     const durationMs = { dance: 10000, quietDance: 14000, blackout: 3200, golden: 45000, joke: 5500, wave: 4500, party: 5000, vote: 15000,
       rain: 6000, bucket: 6000, challenge: 20000, likeGoal: 30000, fastest: 15000, rage: 6000 }[type];
-    this.show = { seq: ++this.showSeq, type, at: now, durationMs, variant: [0, 1, 2, 3, 4, 4, 5, 5][Math.floor(Math.random() * 8)]!, disco: Math.random() < 0.85 };
+    this.show = { seq: ++this.showSeq, type, at: now, durationMs, variant: [0, 1, 2, 3, 4, 4][Math.floor(Math.random() * 6)]!, disco: Math.random() < 0.85 };
     if (type === 'challenge') { this.show.goal = { need: 3, got: 0 }; this.goalUsers = new Set(); }
     if (type === 'likeGoal') this.show.goal = { need: 100, got: 0 };
     if (type === 'bucket') { const out = enqueue(this.state, this.settings, 'kova', 1, SELF_ACTOR); this.state = out.state; this.react(out.events); }
@@ -208,7 +208,7 @@ export class GameService {
     const base = { id: randomUUID(), source: 'demo' as const, roomId: 'demo', timestamp: now, user };
     if (step % 9 === 4) return void this.ingest({ ...base, kind: 'like', count: 25 }, now);
     if (step % 7 === 2) return void this.ingest({ ...base, kind: 'join' }, now);
-    if (this.vote) return void this.ingest({ ...base, kind: 'comment', text: String(1 + Math.floor(Math.random() * 4)) }, now);
+    if (this.vote) return void this.ingest({ ...base, kind: 'comment', text: String(1 + Math.floor(Math.random() * 3)) }, now);
     if (this.show?.type === 'challenge') return void this.ingest({ ...base, kind: 'comment', command: 'yoğur' }, now);
     if (this.show?.type === 'likeGoal') return void this.ingest({ ...base, kind: 'like', count: 25 }, now);
     if (this.show?.type === 'fastest') return void this.ingest({ ...base, kind: 'comment', text: 'slime' }, now);

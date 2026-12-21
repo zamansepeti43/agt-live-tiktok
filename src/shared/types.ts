@@ -125,7 +125,7 @@ export interface Derived {
 /** A little show between gifts, so the room is never quiet: a dance break, a fake power cut, golden slime, a joke. */
 export type ShowType = 'dance' | 'quietDance' | 'blackout' | 'golden' | 'joke' | 'wave' | 'party' | 'vote'
   | 'rain' | 'bucket' | 'challenge' | 'likeGoal' | 'fastest' | 'rage';
-/** variant: which dance (0 twist, 1 cabbage patch, 2 chicken, 3 running man). A vote carries the tally per option 1-4. disco: the mirror ball comes down. */
+/** variant: which existing dance (0 twist, 1 cabbage patch, 2 chicken, 3 running man, 4 conga). A vote carries three options. disco: the mirror ball comes down. */
 export interface Show { seq: number; type: ShowType; at: number; durationMs: number; variant: number; votes?: number[]; disco?: boolean;
   /** Room goals (chat words, likes): progress towards `need`. */ goal?: { need: number; got: number }; winner?: string }
 export interface PublicSnapshot {

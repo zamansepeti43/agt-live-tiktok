@@ -263,8 +263,7 @@ export class Director {
         this.say(WATER_ANNOYED, { ad: this.address(name(a.actor)) }, 3, this.anger === 'request' || this.anger === 'begging' ? 'begging' : 'angry', true, '', 'water:annoyed', 4000);
         return;
       }
-      // Thanks by gift name alternate with the ingredient's own joke; big gifts are always thanked.
-      if (a.giftName && (a.ing === 'kova' || a.n >= 5 || (this.thankTurn = !this.thankTurn))) return this.gift(name(a.actor), a.giftName, a.ing === 'kova' || a.n >= 5);
+      // Gift thanks are sent once by GameService for every incoming gift, including unmapped gifts.
       if (a.blocked) { this.say(BLOCKED[a.ing as Protectable] ?? [], { ad: this.address(name(a.actor)) }, 2, 'excited', true); return; }
       const lines = STARTED[a.ing], vars = { ad: this.address(name(a.actor)) };
       const chaos = a.ing === 'ketcap' || a.ing === 'yumurta' || a.ing === 'sirke';

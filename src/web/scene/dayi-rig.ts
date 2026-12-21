@@ -23,9 +23,9 @@ const LIFT = Number(params.get('dlift') ?? 0.2); // keeps his head where Dayı's
 
 type Clip = 'idle' | 'talk' | 'cheer' | 'wave' | 'stomp' | 'yell' | 'beg' | 'shock' | 'laugh' | 'stop' | 'point' | 'stretch'
   | 'knead' | 'knead2' | 'knead3' | 'pour_bottle' | 'water' | 'foam' | 'sprinkle' | 'egg' | 'bucket'
-  | 'dance_twist' | 'dance_cabbage' | 'dance_chicken' | 'dance_runningman' | 'dance_kongo' | 'dance_osman';
-/** Dance variants: 0 twist, 1 cabbage patch, 2 chicken, 3 running man, 4 conga, 5 Osman Tuş. */
-const DANCES: Clip[] = ['dance_twist', 'dance_cabbage', 'dance_chicken', 'dance_runningman', 'dance_kongo', 'dance_osman'];
+  | 'dance_twist' | 'dance_cabbage' | 'dance_chicken' | 'dance_runningman' | 'dance_kongo';
+/** Dance variants: 0 twist, 1 cabbage patch, 2 chicken, 3 running man, 4 conga. */
+const DANCES: Clip[] = ['dance_twist', 'dance_cabbage', 'dance_chicken', 'dance_runningman', 'dance_kongo'];
 /** Clips that play once per action and hold their last frame. */
 const ONCE = new Set<Clip>(['pour_bottle', 'water', 'egg', 'bucket', 'stop', 'point', 'shock']);
 type Side = 'l' | 'r';
@@ -275,7 +275,7 @@ export class DayiRig {
   }
   setExpression(e: Expression): void { this.expression = e; }
   private danceVariant = 0;
-  /** Which of the four dances the next dance break plays. */
+  /** Which of the five existing dances the next dance break plays. */
   setDance(variant: number): void { this.danceVariant = variant; }
   setFreePour(on: boolean): void { this.freePour = on; }
   /** What the current pour looks like, so the right clip plays (a bottle, a spray can, a pinch, a cup of water). */

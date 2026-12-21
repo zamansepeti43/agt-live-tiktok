@@ -73,8 +73,8 @@ export class GameService {
   }
   private lastJoinPour = 0; private nextHowtoAt = Date.now() + 40000;
   private vote: { seq: number; votes: number[]; voters: Set<string>; endsAt: number } | null = null;
-  private static readonly DANCE_FOR_OPTION = [0, 2, 4, 5]; // vote 1 twist, 2 chicken, 3 conga, 4 Osman Tuş
-  private static readonly DANCE_NAMES = ['twist', 'tavuk dansı', 'kongo', 'Osman Tuş'];
+  private static readonly DANCE_FOR_OPTION = [0, 2, 4]; // vote 1 twist, 2 chicken, 3 conga
+  private static readonly DANCE_NAMES = ['twist', 'tavuk dansı', 'kongo'];
   /** Every 40-60 s (when he is free) he tells the room how to play: a chat word or what a gift does. */
   private howto(now: number): void {
     if (this.state.paused || now < this.nextHowtoAt) return;
@@ -93,7 +93,7 @@ export class GameService {
     if (kind === 'challenge') this.state.bonusMs = Math.max(this.state.bonusMs, 30000);
     else { const out = enqueue(this.state, this.settings, 'kova', 1, SELF_ACTOR); this.state = out.state; this.react(out.events); }
   }
-  private show: Show | null = null; private showSeq = 0; private nextShowAt = Date.now() + 30000; private lastShow: ShowType | '' = ''; private lightsBackAt = 0;
+  private giftDanceQueue: number[] = []; private show: Show | null = null; private showSeq = 0; private nextShowAt = Date.now() + 30000; private lastShow: ShowType | '' = ''; private lightsBackAt = 0;
   /** Between gifts, every few minutes (faster in the demo), when he is not angry: a short show. */
   private shows(now: number): void {
     if (this.lightsBackAt && now >= this.lightsBackAt) { this.lightsBackAt = 0; this.director.lightsBack(); }
@@ -101,7 +101,7 @@ export class GameService {
     if (this.state.paused) { this.nextShowAt = Math.max(this.nextShowAt, now + 30000); this.nextSelfAt = Math.max(this.nextSelfAt, now + 8000); return; }
     // The vote closes into the winning dance, with the mirror ball.
     if (this.vote && now >= this.vote.endsAt) {
-      const v = this.vote.votes, best = v.reduce((b, n, i) => (n > v[b]! ? i : b), Math.floor(Math.random() * 4));
+      const v = this.vote.votes, best = v.reduce((b, n, i) => (n > v[b]! ? i : b), Math.floor(Math.random() * 3));
       const variant = GameService.DANCE_FOR_OPTION[best]!;
       this.vote = null;
       this.show = { seq: ++this.showSeq, type: 'dance', at: now, durationMs: 12000, variant, disco: true };
@@ -117,6 +117,13 @@ export class GameService {
     }
     if (this.show && now > this.show.at + this.show.durationMs) this.show = null;
     if ((this.show && this.show.type !== 'golden') || this.state.paused || now < this.nextShowAt) return;
+    if (this.giftDanceQueue.length) {
+      const variant = this.giftDanceQueue.shift()!;
+      this.show = { seq: ++this.showSeq, type: 'dance', at: now, durationMs: 10000, variant, disco: true };
+      this.lastShow = 'dance'; this.director.show('dance');
+      this.nextShowAt = now + 10000 + (this.mode === 'demo' ? 12000 : 40000);
+      return;
+    }
     // Only an explosion holds a show back; an angry Dayı still dances (and it is funnier).
     if (this.state.elapsedMs < this.state.explosionUntilMs) { this.nextShowAt = now + 5000; return; }
     // Dances come up most (a chat vote picks some of them); golden slime and the power cut are rarer treats.
@@ -130,7 +137,7 @@ export class GameService {
     if (type === 'challenge') { this.show.goal = { need: 3, got: 0 }; this.goalUsers = new Set(); }
     if (type === 'likeGoal') this.show.goal = { need: 100, got: 0 };
     if (type === 'bucket') { const out = enqueue(this.state, this.settings, 'kova', 1, SELF_ACTOR); this.state = out.state; this.react(out.events); }
-    if (type === 'vote') { this.show.votes = [0, 0, 0, 0]; this.vote = { seq: this.show.seq, votes: this.show.votes, voters: new Set(), endsAt: now + durationMs }; }
+    if (type === 'vote') { this.show.votes = [0, 0, 0]; this.vote = { seq: this.show.seq, votes: this.show.votes, voters: new Set(), endsAt: now + durationMs }; }
     this.lastShow = type;
     if (type === 'golden') this.state.bonusMs = Math.max(this.state.bonusMs, durationMs);
     if (type === 'blackout') this.lightsBackAt = now + durationMs;
@@ -247,6 +254,10 @@ export class GameService {
       if (event.kind === 'gift' && event.gift) {
         this.lastGiftAt = now;
         const g = event.gift;
+        // Existing dance clips only: coffee -> twist, bear -> chicken, hand-heart -> conga.
+        const danceByGift: Record<string, number> = { '5994': 0, '5566': 2, '5486': 2, '5660': 4, '5924': 4 };
+        const dance = danceByGift[g.id];
+        if (dance !== undefined && !blocked && !paused && this.giftDanceQueue.length < 3) this.giftDanceQueue.push(dance);
         delta = this.store.giftDelta(JSON.stringify([event.source, event.roomId, user, g.id, g.streakId ?? event.id]), g.repeat, now);
         coins = g.coins * delta;
         const rule = this.ruleFor(g.id, g.coins, g.name);
@@ -272,7 +283,7 @@ export class GameService {
         }
       } else if (event.kind === 'comment' && command.startsWith('!oy')) {
         // A dance vote: one per viewer, only while a vote is open; the tally shows on screen.
-        if (this.vote && !this.vote.voters.has(user) && !blocked && !paused) { this.vote.voters.add(user); this.vote.votes[Number(command.slice(3)) - 1]!++; status = 'applied'; }
+        if (this.vote && !this.vote.voters.has(user) && !blocked && !paused) { const option = Number(command.slice(3)) - 1; if (option >= 0 && option < this.vote.votes.length) { this.vote.voters.add(user); this.vote.votes[option]!++; status = 'applied'; } }
       } else if (event.kind === 'comment') {
         // A chat challenge counts everyone who writes the word, once each.
         if (this.show?.type === 'challenge' && this.show.goal && /^!?yo[gğ]ur$/.test(command) && !blocked && !paused && !this.goalUsers.has(user)) {
@@ -330,6 +341,7 @@ export class GameService {
       if (updated) this.store.save(updated, this.settings);
       return { status, delta, coins };
     });
+    if (event.kind === 'gift' && event.gift && result.status !== 'duplicate') this.director.gift(speakableName(event.user.name, true), event.gift.name, event.gift.coins >= 100);
     if (updated || joined || echo) this.director.roomActive();
     if (joined) this.director.join(this.nameOf(actor));
     if (echo) this.director.echo(this.nameOf(actor), echo);

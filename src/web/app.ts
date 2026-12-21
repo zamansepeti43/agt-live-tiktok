@@ -102,7 +102,7 @@ function update(s: PublicSnapshot): void {
   const vote = s.show?.type === 'vote' && s.show.votes ? s.show : null;
   $('vote').hidden = !vote;
   if (vote) {
-    const names = ['Twist', 'Tavuk dansı', 'Kongo'], total = vote.votes!.reduce((a, b) => a + b, 0) || 1;
+    const names = ['Twist', 'Cabbage Patch', 'Tavuk dansı', 'Running Man', 'Kongo'], total = vote.votes!.reduce((a, b) => a + b, 0) || 1;
     $('vote-list').innerHTML = vote.votes!.map((n, i) => `<li><i style="width:${Math.round(100 * n / total)}%"></i><em>${i + 1}</em> ${names[i]}<span>${n}</span></li>`).join('');
     set('vote-time', `${Math.max(0, Math.ceil((vote.at + vote.durationMs - s.now) / 1000))} sn`);
   }

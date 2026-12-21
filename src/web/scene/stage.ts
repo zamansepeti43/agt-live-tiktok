@@ -341,8 +341,8 @@ export class Stage {
     }
     const dancing = show?.type === 'dance' || show?.type === 'quietDance';
     this.sound.boost(dancing);
-    // Each dance plays its own track: the conga (variant 4) and Osman Tuş (5) have theirs; the mirror-ball dances play disco.
-    this.sound.danceTrack(!dancing ? null : show!.variant === 4 ? 'kongo' : show!.variant === 5 ? 'osman' : show!.disco ? 'disco' : null);
+    // The conga (variant 4) has its own track; the other existing dances use disco.
+    this.sound.danceTrack(!dancing ? null : show!.variant === 4 ? 'kongo' : show!.disco ? 'disco' : null);
     this.disco.update(dt, t, dancing && !!show?.disco);
     // Confetti: the glitter rain, and every party (a won room goal turns into one).
     this.rain.update(dt, t, show?.type === 'rain' || show?.type === 'party');
